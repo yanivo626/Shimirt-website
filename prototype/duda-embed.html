@@ -193,6 +193,7 @@
 #so-home .field input:focus, #so-home .field select:focus { outline: none; border-bottom-color: var(--gold); }
 #so-home form .btn { justify-self: start; }
 #so-home .note { font-size: 15px; color: var(--gold); min-height: 1.4em; }
+#so-home .hp { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* footer */
 #so-home footer { padding: 64px 0 28px; background: var(--white); font-size: 16px; }
@@ -422,7 +423,7 @@
             <option>ייעוץ ממוקד</option>
           </select>
         </div>
-        <input id="f-hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <input id="f-hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
         <button class="btn gold" type="submit">שליחה</button>
         <p class="note" id="f-note" role="status"></p>
       </form>
