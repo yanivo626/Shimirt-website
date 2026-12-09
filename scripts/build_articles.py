@@ -12,6 +12,14 @@ META = {  # slug -> (path or None, keywords from Search Console)
  "a5": ("עיצוב-חדרי-רחצה-יוקרתיים", None, ["עיצוב חדרי רחצה", "עיצוב מקלחת הורים", "חדר רחצה יוקרתי"]),
  "a6": ("איך-להפוך-דירת-קבלן-לדירה-יחודית", None, ["עיצוב דירת קבלן", "עיצוב דירות קבלן", "עיצוב פנים דירת קבלן"]),
  "a7": ("המדריך-המלא-למטבח-מושלם", None, ["עיצוב מטבח", "תכנון מטבח", "עיצוב פנים מטבח"]),
+ "a8": ("סגנונות-עיצוב-פנים", None, ["סגנונות עיצוב פנים", "סגנון עיצוב לבית"]),
+ "a9": ("interior-design-mood-board-2025", None, ["לוח השראה בעיצוב פנים", "מוד בורד עיצוב פנים"]),
+ "a10": ("renovation-interior-design-budget-planning", None, ["כמה עולה שיפוץ דירה", "תקציב שיפוץ"]),
+ "a11": ("smart-home-design", "/post/smart-home-design", ["תכנון בית חכם", "בית חכם"]),
+ "a12": ("עיצוב-חדר-שינה-הורים", None, ["עיצוב חדר שינה הורים", "חדר שינה הורים"]),
+ "a13": ("איך-להפוך-את-הבית-לדירת-יוקרה", None, ["עיצוב דירות יוקרה", "עיצוב פנים יוקרתי", "עיצוב בית יוקרתי"]),
+ "a14": ("טיפים-של-מעצבת-פנים", None, ["טיפים של מעצבת פנים", "טיפים לעיצוב פנים"]),
+ "a15": ("חומרים-טבעיים-לעיצוב-פנים", None, ["חומרים טבעיים לעיצוב פנים"]),
 }
 def rel(t):  # absolute old-site links -> relative, decoded
     return re.sub(r"\]\((https?://(?:www\.)?shimrit-design\.co\.il)?(/[^)]*)\)",
@@ -36,19 +44,24 @@ for key, (slug, path, kw) in META.items():
     def image(src, alt, cap=None):
         global n
         if src not in cache:
-            n += 1; cache[src] = fetch(src, slug, n)
+            n += 1
+            try: cache[src] = fetch(src, slug, n)
+            except Exception as e: print("  skip image", src[-50:], e); cache[src] = None
+        if cache[src] is None: return None
         p, w, h = cache[src]
         return {"src": p, "alt": alt or d["h1"], "width": w, "height": h, **({"caption": cap} if cap else {})}
     for b in d["blocks"]:
         t = b["type"]
-        if t == "img": body.append({"type": "img", "image": image(b["src"], b["alt"], b.get("caption"))})
+        if t == "img":
+            im = image(b["src"], b["alt"], b.get("caption"))
+            if im: body.append({"type": "img", "image": im})
         elif t in ("p", "h2", "h3", "quote"): body.append({"type": t, "text": rel(b["text"])})
         elif t in ("ul", "ol"): body.append({"type": "ul", "items": [rel(x) for x in b["items"]]})
         elif t == "faq": body.append({"type": "faq", "q": b["q"], "a": rel(b["a"])})
         elif t == "table": body.append({"type": "table", "rows": [[rel(c) for c in r] for r in b["rows"]]})
         elif t == "cards": body.append({"type": "cards", "items": b["items"]})
     # cover = og image
-    cover = image(d["ogImage"], d["h1"]) if d.get("ogImage") else next(x["image"] for x in body if x["type"] == "img")
+    cover = (image(d["ogImage"], d["h1"]) if d.get("ogImage") else None) or next(x["image"] for x in body if x["type"] == "img")
     first_p = next(x["text"] for x in body if x["type"] == "p")
     posts.append({
         "slug": slug, **({"path": path} if path else {}),
