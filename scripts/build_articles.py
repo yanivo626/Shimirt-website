@@ -36,6 +36,12 @@ def fetch(url, slug, n):
         data = urllib.request.urlopen(req, timeout=60).read(); open(fp, "wb").write(data)
     w, h = Image.open(fp).size
     return f"/blog/{slug}/{name}", w, h
+import glob
+for f in sorted(glob.glob(os.path.join(ex, "a*.json")), key=lambda x: int(re.search(r"a(\d+)", x).group(1))):
+    k = os.path.basename(f)[:-5]
+    if k in META: continue
+    cp = urllib.parse.unquote(json.load(open(f, encoding="utf-8"))["canonical"].replace(SITE, "")).lstrip("/")
+    META[k] = (cp.split("/")[-1], ("/" + cp) if "/" in cp else None, [])
 DIRS = {m[0]: k for k, m in META.items()}
 posts = []
 for key, (slug, path, kw) in META.items():
@@ -68,7 +74,7 @@ for key, (slug, path, kw) in META.items():
         "title": d["h1"], "seoTitle": re.sub(r"\s*\|\s*שמרית אוחיון\s*$", "", d["metaTitle"]), "description": d["description"],
         "excerpt": re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", first_p)[:180],
         "date": (d["published"] or "2026-01-01")[:10], **({"updated": d["modified"][:10]} if d.get("modified") else {}),
-        "keywords": kw, "cover": cover, "body": body, "published": True,
+        "keywords": kw or [d["h1"]], "cover": cover, "body": body, "published": True,
     })
     print(slug, len(body), "blocks", n, "images")
 json.dump(posts, open(os.path.join(repo, "src/content/articles.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
