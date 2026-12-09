@@ -3,6 +3,7 @@ Block types: h2,h3,p,quote(callout),ul,ol,table{rows},faq{q,a},cards{items:[{tag
 Usage: python3 -I scripts/extract_articles.py <html> <out.json>"""
 import sys, json, re
 from bs4 import BeautifulSoup, NavigableString, Tag
+MODE = sys.argv[3] if len(sys.argv) > 3 else ""
 raw = open(sys.argv[1], encoding="utf-8").read()
 src = BeautifulSoup(raw, "html.parser")
 meta = lambda **a: (src.find("meta", attrs=a) or {}).get("content")
@@ -59,6 +60,8 @@ def walk(e):
         i = e.find("img"); cap = e.find("figcaption")
         if i: img(i, inline(cap) if cap else None)
     elif n == "img": img(e)
+    elif n == "a" and MODE == "links" and e.get("href", "").startswith("http") and "webwecan" not in e["href"] and "wa.me" not in e["href"] and not e.find("img") and 3 <= len(inline(e)) <= 40:
+        add({"type": "p", "text": "[%s](%s)" % (inline(e), e["href"])})
     elif "compare-table" in c:
         add({"type": "table", "rows": [[inline(x) for x in r.find_all("div", class_="cc")] for r in e.find_all("div", class_="compare-row")]})
     elif "price-grid" in c:
@@ -81,7 +84,14 @@ def walk(e):
 h1s = src.find_all("h1")
 title_h1 = next(h for h in h1s if not h.get_text(strip=True).startswith("מגזין עיצוב"))
 started = False
-walk(src.body)
+if MODE == "lines":
+    txt = [re.sub(r"\s+", " ", l).strip() for l in src.get_text("\n").split("\n")]
+    txt = txt[txt.index(inline(title_h1)) + 1:] if inline(title_h1) in txt else txt
+    for l in txt:
+        if len(l) > 1 and l != "Button" and "כל הזכויות שמורות" not in l and "WebWeCan" not in l and "הקמת אתרים" not in l and l != "♥":
+            blocks.append({"type": "p", "text": l})
+else:
+    walk(src.body)
 for i, b in enumerate(blocks):
     if b.get("text") == "למאמר הקודם": blocks = blocks[:i]; break
 # cut the "recent posts" widget: first img directly followed by an h3 that is only a link
